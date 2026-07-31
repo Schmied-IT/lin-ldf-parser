@@ -1,0 +1,96 @@
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 19.2 kbps;
+
+Nodes {
+  Master: DoorECU, 10.00 ms, 0.10 ms ;
+  Slaves: PowerWindowSlave ;
+}
+
+Signals {
+  // Master Signals
+  Win_ControlCmd: 2, 0, DoorECU, PowerWindowSlave ;
+  Win_TargetPosition: 8, 0, DoorECU, PowerWindowSlave ;
+
+  // Slave Signals
+  Win_EndSwitchState: 2, 0, PowerWindowSlave, DoorECU ;
+  Win_CurrentPosition: 8, 0, PowerWindowSlave, DoorECU ;
+  Win_MotorCurrent: 10, 0, PowerWindowSlave, DoorECU ;
+  Win_ErrorStatus: 2, 0, PowerWindowSlave, DoorECU ;
+  Win_DiagnosticData: 24, { 0x00, 0x00, 0x00 }, PowerWindowSlave, DoorECU ;
+}
+
+Frames {
+  Win_ControlFrame: 16, DoorECU, 2 {
+    Win_ControlCmd, 0 ;
+    Win_TargetPosition, 8 ;
+  }
+  Win_StatusFrame: 17, PowerWindowSlave, 3 {
+    Win_EndSwitchState, 0 ;
+    Win_CurrentPosition, 8 ;
+    Win_ErrorStatus, 16 ;
+  }
+  Win_DiagnosticFrame: 18, PowerWindowSlave, 2 {
+    Win_MotorCurrent, 0 ;
+  }
+}
+
+Node_attributes {
+  PowerWindowSlave {
+    LIN_protocol = "2.1" ;
+    configured_NAD = 0x20 ;
+    initial_NAD = 0x20 ;
+    product_id = 0x001E, 0x0001, 0 ;
+    response_error = Win_ErrorStatus ;
+    fault_state_signals = Win_ErrorStatus ;
+    P2_min = 50.0 ms ;
+    ST_min = 0.0 ms ;
+    N_As_timeout = 1000.0 ms ;
+    N_Cr_timeout = 1000.0 ms ;
+    configurable_frames {
+      Win_ControlFrame ;
+      Win_StatusFrame ;
+      Win_DiagnosticFrame ;
+    }
+  }
+}
+
+Signal_encoding_types {
+  Enc_ControlCmd {
+    logical_value, 0, "OFF" ;
+    logical_value, 1, "MOVE_UP" ;
+    logical_value, 2, "MOVE_DOWN" ;
+    logical_value, 3, "AUTO_DOWN" ;
+  }
+  Enc_Position {
+    physical_value, 0, 100, 1.0, 0.0, "%" ;
+  }
+  Enc_MotorCurrent {
+    physical_value, 0, 1023, 0.05, 0.0, "A" ;
+  }
+  Enc_ErrorStatus {
+    logical_value, 0, "NO_ERROR" ;
+    logical_value, 1, "OVERCURRENT" ;
+    logical_value, 2, "PINCH_PROTECTION" ;
+    logical_value, 3, "HARDWARE_FAULT" ;
+  }
+}
+
+Signal_representation {
+  Enc_ControlCmd : Win_ControlCmd ;
+  Enc_Position : Win_TargetPosition, Win_CurrentPosition ;
+  Enc_MotorCurrent : Win_MotorCurrent ;
+  Enc_ErrorStatus : Win_ErrorStatus ;
+}
+
+Schedule_tables {
+  NormalOperationSchedule {
+    Win_ControlFrame delay 10.00 ms ;
+    Win_StatusFrame delay 10.00 ms ;
+  }
+  DiagnosticSchedule {
+    Win_ControlFrame delay 10.00 ms ;
+    Win_DiagnosticFrame delay 20.00 ms ;
+  }
+}
